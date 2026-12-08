@@ -1,0 +1,269 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<case>
+    <casedef>
+        <constantsdef>                        
+            <gravity x="0" y="0" z="-9.81" comment="Gravitational acceleration" units_comment="m/s^2" />
+            <!-- 密度&浮力 -->
+            <rhop0 value="1150" comment="Reference density of the fluid" units_comment="kg/m^3" />
+            <rhopgradient value="2" comment="Initial density gradient 1:Rhop0, 2:Water column, 3:Max. water height (default=2)" />
+            <hswl value="0" auto="true" comment="Maximum still water level to calculate speedofsound using coefsound" units_comment="metres (m)" />
+            <gamma value="7" comment="Polytropic constant for water used in the state equation" />
+            <!-- 速度上限を+10.0 -->
+            <speedsystem value="20.0" auto="false" comment="Maximum system speed (by default the dam-break propagation is used)" />
+            <coefsound value="20" comment="Coefficient to multiply speedsystem" />
+            <speedsound value="0" auto="true" comment="Speed of sound to use in the simulation (by default speedofsound=coefsound*speedsystem)" />
+            <coefh value="1.2" comment="Coefficient to calculate the smoothing length (h=coefh*sqrt(3*dp^2) in 3D)" />        
+            <_hdp value="2" comment="Alternative option to calculate the smoothing length (h=hdp*dp)" />
+            <cflnumber value="0.2" comment="Coefficient to multiply dt" />            
+        </constantsdef>    
+        <mkconfig boundcount="240" fluidcount="9"/>
+        <floatings>
+           <floating mkbound="4" rhopbody="600" property="steel" />
+        </floatings>
+
+        <properties>
+
+        <propertyfile file="Floating_Materials.xml" path="materials" />
+
+          <links>
+			         <link mkbound="10" property="RC" comment="Property for the fixed bound" />
+		      </links>
+        </properties>
+        <geometry>
+
+            <definition dp="0.1" units_comment="metres (m)">
+                 
+                <pointmin x="0.0" y="-1.0" z="-1.0" />
+                <pointmax x="100.0" y="55.0" z="25.0" /> 
+            </definition>
+            <commands>
+                <mainlist>
+                    <!-- mDBC実装 -->
+                    <!-- mDBC : 流体から構造物が受ける力を正確に測定するための仕組み -->
+                    <setshapemode>actual | bound</setshapemode>
+
+                    <setmkbound mk = "0" />
+                    <setnormalinvert invert="true" />  <!-- 法線ベクトルが流体側を向くように反転 -->
+                    <!-- 計算領域内に水粒子を留めるための水槽 -->
+                    <drawbox>
+                        <boxfill>bottom | front | back</boxfill>
+                        <point x="0" y="0" z="0" />
+                        <size x="100.0" y="47.2" z="20.0" /> 
+                        <layers vdp="-0.5,-1.5,-2.5,-3.5,-4.5" />    <!-- Dp/2　構造物生成時に粒子の中心位置を予め内側に引き込ませて配置する -->
+                    </drawbox>
+
+                    <!-- 影響検知用 : 構造物 -->
+                    <setmkbound mk="10" />
+                    <drawfilestl file="Stl/Aki city_Tsunami_Evacuation_tower_nobase_col_4.stl">
+                        <drawmove x="30.0" y="23.3" z="1.2" />
+                    </drawfilestl>
+
+                    <!-- 流体力検知用 -->
+                    <setmkbound mk="12" />
+                    <drawfilestl file="Stl/Aki city_Tsunami_Evacuation_tower_nobase_col_6.stl">
+                        <drawmove x="30.0" y="23.3" z="1.2" />
+                    </drawfilestl>
+
+
+                    <!-- 影響検知用 : 漂流物 -->
+                    <setmkbound mk="4" />
+                    <drawfilestl file="Stl/car_1.stl">
+                         <drawmove x="23.5" y="23.3" z="9.0" />
+                    </drawfilestl>
+
+                    <shapeout file="hdp" />
+                    <setmkvoid />
+                    <!-- リセット -->
+                    <resetdraw />
+
+                    <!-- 構造物と漂流物、流体の初期状態を設置 -->
+
+                    <setshapemode>dp | bound </setshapemode>
+                    <setdrawmode mode="full" />
+
+                    <setmkbound mk="0" />
+                    <drawbox>
+                        <boxfill>bottom | front | back</boxfill>
+                        <point x="0.0" y="0" z="0" />
+                        <size x="100.0" y="47.2" z="20.0" />
+                        <layers vdp="-0.5,-1.5,-2.5,-3.5,-4.5" />  
+                    </drawbox>
+                    <shapeout file="Box"/>
+
+                   <!-- 流体 -->
+                   <setmkfluid mk="1" /> 
+                    <drawbox>
+                        <boxfill>solid</boxfill>
+                        <point x="0" y="0.6" z="0.6" />
+                        <size x="100.0" y="46.6" z="7.5" /> 
+                    </drawbox>
+                    
+                    <!-- 構造物 -->
+
+                    <!-- 中列(1) -->
+                    <!-- 流体を削除してから構造物を設置 -->
+                    <setmkvoid />
+                    <drawfilestl file="Stl/Aki city_Tsunami_Evacuation_tower_nobase_col_4.stl">
+                        <drawmove x="30.0" y="23.3" z="1.2" />
+                    </drawfilestl>
+
+                    <setmkbound mk="10" />
+                    <drawfilestl file="Stl/Aki city_Tsunami_Evacuation_tower_nobase_col_4.stl">
+                        <drawmove x="30.0" y="23.3" z="1.2" />
+                    </drawfilestl>
+
+                    <shapeout file="Mesh_col_4" />
+
+                    <!-- 後列(1) -->
+                    <setmkvoid />
+                    <drawfilestl file="Stl/Aki city_Tsunami_Evacuation_tower_nobase_col_6.stl">
+                        <drawmove x="30.0" y="23.3" z="1.2" />
+                    </drawfilestl>
+
+                    <setmkbound mk="12" />
+                    <drawfilestl file="Stl/Aki city_Tsunami_Evacuation_tower_nobase_col_6.stl">
+                        <drawmove x="30.0" y="23.3" z="1.2" />
+                    </drawfilestl>
+
+                    <shapeout file="Mesh_col_6" />
+
+                    <!-- 漂流物  -->
+
+                    <setmkbound mk="4" />
+                    <drawfilestl file="Stl/car_1.stl">
+
+                         <drawmove x="23.5" y="23.3" z="9.0" />
+                    </drawfilestl>
+
+                    <!-- 漂流物内部に流体が入らない様に埋める -->
+
+                    <fillpoint x="23.5" y="23.3" z="9.0">
+                         <modefill>bound</modefill>
+                    </fillpoint>
+
+                    <shapeout file="Car_Mesh" />
+
+                </mainlist>
+            </commands>
+        </geometry>
+
+          <normals>
+                <norgeometry>
+                  <geometryfile file="CaseDambreak_hdp_Actual.vtk" />
+                  <distanceh v="3.0" comment="default=2" />
+                  <svshapes v="true" comment="default=false" />
+                </norgeometry>
+          </normals>
+           <initials>
+               <velocity mkfluid="1" x="6.86" y="0" z="0" />
+            </initials>
+
+
+
+    </casedef>
+
+    <execution>
+        <special>
+           <!-- 構造物乱流を抑える(y/z軸) -->
+           <damping>
+               <dampingzone>
+                    <!-- 減衰開始位置 -->
+                    <limitmin x="40.0" y="0.0" z="0.0" />
+
+                    <!-- 減衰終了位置 -->
+                    <limitmax x="100.0" y="0.0" z="0.0" />
+                    <overlimit value ="1" comment="the scope of maximum reduction is applied" />
+                    <redumax value="20" comment="Maximum reduction in location limitmax (default = 10)" />
+
+                    <!-- 減衰方向 -->
+                    <factorxyz x="0" y="1" z="1" comment="Application factor in components(default x=1 y=1 z=1)" />
+                    <domain zmin="1.2" zmax="8.7">
+                         <point1 x="40.0" y="0.6" />
+                         <point2 x="100.0" y="0.6" />
+                         <point3 x="40.0" y="46.6" />
+                         <point4 x="100.0" y="46.6" />
+                    </domain>
+               </dampingzone>
+
+               <dampingzone>
+                    <!-- 減衰開始位置 -->
+                    <limitmin x="0.0" y="0.0" z="0.0" />
+
+                    <!-- 減衰終了位置 -->
+                    <limitmax x="20.0" y="0.0" z="0.0" />
+
+                    <overlimit value ="1" comment="the scope of maximum reduction is applied" />
+                    <redumax value="10" comment="Maximum reduction in location limitmax (default = 10)" />
+
+                    <!-- 減衰方向 -->
+                    <factorxyz x="0" y="1" z="1" comment="Application factor in components(default x=1 y=1 z=1)" />
+                    <domain zmin="1.2" zmax="8.7">
+                         <point1 x="0.0" y="0.6" />
+                         <point2 x="20.0" y="0.6" />
+                         <point3 x="0.0" y="46.6" />
+                         <point4 x="20.0" y="46.6" />
+                    </domain>
+               </dampingzone>
+           </damping>
+
+           <!-- 外力の付与 -->
+
+           <chrono>
+              <savedata value="0.1" comment="Saves CSV with data exchange for each time intreval(0=all steps)" />
+              <collision activate="true">
+                 <distancedp value="0.5" comment="Allowed collision overlap according Dp (default=0.5)" />
+                 <contactmethod value="0" comment="Contact method type. 0:NSC (Non Smooth Contacts), 1:SMC (SMooth Contacts). (default=0)" />
+              </collision>
+
+           <bodyfixed id="Col4" mkbound="10" modelfile="AutoActual"/>
+
+
+           <bodyfloating id="car1" mkbound="4" modelfile="AutoActual"/>
+
+           </chrono>
+        </special> 
+        <parameters>
+            <parameter key="SavePosDouble" value="0" comment="Saves particle position using double precision (default=0)" />            
+            <parameter key="StepAlgorithm" value="1" comment="Step Algorithm 1:Verlet, 2:Symplectic (default=1)" />
+            <parameter key="VerletSteps" value="40" comment="Verlet only: Number of steps to apply Euler timestepping (default=40)" />
+            <parameter key="Kernel" value="2" comment="Interaction Kernel 1:Cubic Spline, 2:Wendland (default=2)" />
+            
+            <parameter key="ViscoTreatment" value="2" comment="Viscosity formulation 1:Artificial, 2:Laminar+SPS, 3:Laminar (default=1)" />
+            <parameter key="Visco" value="3.0e-5" comment="Viscosity value." />
+            
+            <parameter key="ViscoBoundFactor" value="1" comment="Multiply viscosity value with boundary (default=1)" />
+            <parameter key="DensityDT" value="3" comment="Density Diffusion Term 0:None, 1:Molteni, 2:Fourtakas, 3:Fourtakas(full) (default=0)" />
+            <parameter key="DensityDTvalue" value="0.1" comment="DDT value (default=0.1)" />
+            <parameter key="Shifting" value="2" comment="Shifting mode 0:None, 1:Ignore bound, 2:Ignore fixed, 3:Full (default=0)" />
+            <parameter key="ShiftCoef" value="-2" comment="Coefficient for shifting computation (default=-2)" />
+            <parameter key="ShiftTFS" value="2.75" comment="Threshold to detect free surface. Typically 1.5 for 2D and 2.75 for 3D (default=0)" />
+            <parameter key="RigidAlgorithm" value="3" comment="Rigid Algorithm 0:collision-free, 1:SPH, 2:DEM, 3:Chrono (default=1)" />
+            <parameter key="FtPause" value="1.0" comment="Time to freeze the floatings at simulation start (warmup) (default=0)" units_comment="seconds" />
+            <parameter key="CoefDtMin" value="0.01" comment="Coefficient to calculate minimum time step dtmin=coefdtmin*h/speedsound (default=0.05)" />
+            <parameter key="DtIni" value="0" comment="Initial time step. Use 0 to default use (default=h/speedsound)" units_comment="seconds" />
+            <parameter key="DtMin" value="0" comment="Minimum time step. Use 0 to default use (default=coefdtmin*h/speedsound)" units_comment="seconds" />
+            <parameter key="DtFixed" value="0" comment="Fixed Dt value. Use 0 to disable (default=disabled)" units_comment="seconds" />
+            <parameter key="DtFixedFile" value="NONE" comment="Dt values are loaded from file. Use NONE to disable (default=disabled)" units_comment="milliseconds (ms)" />
+            <parameter key="DtAllParticles" value="0" comment="Velocity of particles used to calculate DT. 1:All, 0:Only fluid/floating (default=0)" />
+            
+            <parameter key="TimeMax" value="2.0" comment="Time of simulation" units_comment="seconds" />
+            <parameter key="TimeOut" value="0.1" comment="Time out data" units_comment="seconds" />
+            
+		<parameter key="MinFluidStop" value="0" comment="Minimum proportion of initial fluid particles to continue the simulation 0:Never stops, 0.1:Stops when fluid drops to 10%. (default=0)" />
+
+            <parameter key="RhopOutMin" value="500" comment="Minimum rhop valid (default=700)" units_comment="kg/m^3" />
+            <parameter key="RhopOutMax" value="1600" comment="Maximum rhop valid (default=1300)" units_comment="kg/m^3" />
+            <!-- 追加したパラメータ -->
+            <parameter key="Boundary" value="2" comment="Boundary method 1:DBC 2:mDBC " />
+            <parameter key="XPeriodicIncZ" value="0" />
+            <parameter key="XPeriodicIncY" value="0" />
+            <parameter key="YPeriodicIncZ" value="0" />
+            <parameter key="YPeriodicIncX" value="0" />
+
+            <simulationdomain comment="Defines domain of simulation (default=Uses minimum and maximum position of the generated  particles)">
+                <posmin x="default" y="default" z="default" />
+                <posmax x="default" y="default" z="default" />
+            </simulationdomain>
+        </parameters>        
+    </execution>
+</case>
